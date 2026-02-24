@@ -1,0 +1,42 @@
+name: "FileDescriptorSet Builder"
+description: "Downloads protoc and generates FileDescriptorSet from a given proto directory"
+
+inputs:
+  proto_path:
+    description: "Path to folder containing .proto files"
+    required: true
+  output_file:
+    description: "Output FileDescriptorSet filename"
+    required: true
+  protoc_version:
+    description: "Version of protoc to install"
+    required: false
+    default: "29.6"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install protoc
+      shell: bash
+      run: |
+        VERSION=${{ inputs.protoc_version }}
+        OS=linux
+        ARCH=x86_64
+
+        curl -LO https://github.com/protocolbuffers/protobuf/releases/download/v${VERSION}/protoc-${VERSION}-${OS}-${ARCH}.zip
+        unzip protoc-${VERSION}-${OS}-${ARCH}.zip -d $HOME/protoc
+        echo "$HOME/protoc/bin" >> $GITHUB_PATH
+
+    - name: Generate FileDescriptorSet
+      shell: bash
+      run: |
+        protoc \
+          --proto_path=${{ inputs.proto_path }} \
+          --include_imports \
+          --descriptor_set_out=${{ inputs.output_file }} \
+          $(find ${{ inputs.proto_path }} -name "*.proto")
+
+    - name: Verify output
+      shell: bash
+      run: |
+        ls -lh ${{ inputs.output_file }}
